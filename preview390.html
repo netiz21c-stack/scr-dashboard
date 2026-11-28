@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>390px 미리보기 (임시)</title>
+<style>html,body{margin:0;padding:0;background:#0b0c0e}
+body{width:390px}
+iframe{width:390px;height:844px;border:0;display:block;background:#0b0c0e;margin:0}
+#log{position:fixed;left:0;top:844px;width:390px;font:11px monospace;color:#888;padding:2px}
+</style>
+</head><body>
+<iframe id="f" title="SCR 390px preview"></iframe>
+<pre id="log"></pre>
+<script>
+(function(){
+  var HDR = '<scr' + 'ipt>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message||e));});window.addEventListener("unhandledrejection",function(e){window.__errs.push("rej:"+String(e.reason));});</scr' + 'ipt>';
+  var f = document.getElementById('f');
+  var p = new URLSearchParams(location.search);
+  var go = p.get('go') || 'sum';
+  var scroll = parseInt(p.get('scroll') || '0', 10);
+  function clickDock(d, word){
+    var t = d.getElementById('tabs');
+    if (!t) { return false; }
+    for (var i = 0; i < t.children.length; i++) {
+      if (String(t.children[i].textContent || '').indexOf(word) >= 0) { t.children[i].click(); return true; }
+    }
+    return false;
+  }
+  function clickSub(d, word){
+    var sb = d.getElementById('subseg');
+    if (!sb) { return false; }
+    for (var i = 0; i < sb.children.length; i++) {
+      if (String(sb.children[i].textContent || '').indexOf(word) >= 0) { sb.children[i].click(); return true; }
+    }
+    return false;
+  }
+  fetch('./index.html', {cache: 'no-store'}).then(function(r){ return r.text(); }).then(function(html){
+    var doc = f.contentDocument;
+    doc.open();
+    doc.write(html.replace('<head>', '<head>' + HDR));
+    doc.close();
+    setTimeout(function(){
+      var w = f.contentWindow, d = f.contentDocument;
+      if (go === 'rank') { clickDock(d, '순위'); }
+      else if (go === 'soxl') { clickDock(d, 'SOXL'); }
+      else if (go === 'liq') { clickDock(d, '유동성'); clickSub(d, '유동성'); }
+      else if (go === 'wall') { clickDock(d, '유동성'); clickSub(d, '월가'); }
+      else if (go === 'cyc') { clickDock(d, '사이클'); clickSub(d, '사이클'); }
+      else if (go === 'val') { clickDock(d, '사이클'); clickSub(d, '밸류'); }
+      else if (go === 'cal') { clickDock(d, '사이클'); clickSub(d, '일정'); }
+      setTimeout(function(){
+        if (scroll) { w.scrollTo(0, scroll); }
+        setTimeout(function(){
+          var sw = (d.documentElement && d.documentElement.scrollWidth) || 0;
+          var st = {errs: w.__errs || [], scrollW: sw, innerW: w.innerWidth, go: go, y: w.scrollY || 0};
+          document.getElementById('log').textContent = JSON.stringify(st);
+          window.__state = st;
+        }, 400);
+      }, 700);
+    }, 1500);
+  });
+})();
+</script>
+</body></html>
