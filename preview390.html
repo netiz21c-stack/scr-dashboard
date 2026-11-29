@@ -19,6 +19,7 @@
   var SHOT = q.get('shot') || '';       // 1M|1W|1D|4H|1H | cycle | krlead | cal
   var THEME = q.get('theme') || '';     // '' | beige
   var SUB = q.get('sub') || '';         // cycle | val | cal(일정)
+  var SCROLL = q.get('scroll');         // 숫자면 그 Y 로 스크롤(캡처 전용)
   var f = document.getElementById('f');
   var out = document.getElementById('log');
   var RES = {go: GO, shot: SHOT, errs: [], heights: {}, rects: {}};
@@ -119,7 +120,8 @@
       if (GO === 'soxl' && SHOT) { el = d.getElementById('tf-' + SHOT); }
       if (GO === 'cycle') { el = d.getElementById('summary'); }
       if (GO === 'calendar') { el = d.querySelector('.cal-box'); }
-      if (el) { scrollToEl(w, el, (GO === 'soxl' ? 46 : 0)); }
+      if (SCROLL !== null && SCROLL !== '') { w.scrollTo(0, Math.max(0, Number(SCROLL) || 0)); }
+      else if (el) { scrollToEl(w, el, (GO === 'soxl' ? 46 : 0)); }
       setTimeout(function(){
         measureHeights(d);
         RES.errs = (w.__errs || []).slice(0);
