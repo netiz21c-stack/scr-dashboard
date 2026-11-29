@@ -131,9 +131,19 @@ iframe{width:390px;height:760px;border:0;display:block;background:#0b0c0e;margin
     until(function(){ var d = f.contentDocument; return d && d.getElementById('tabs') && d.getElementById('tabs').children.length ? d : null; }, function(d){
       if (!d) { out.textContent = 'ERR: no tabs'; return; }
       var w = f.contentWindow;
-      if (GO === 'soxl') { clickDock(d, 'SOXL'); }
-      until(function(){ return d.querySelector('.jbtn[data-tf]'); }, function(jb){
-        if (!jb) { out.textContent = 'ERR: no tf buttons'; return; }
+      var tries = 0;
+      function tryDock(){
+        if (d.querySelector('.jbtn[data-tf]')) {
+          start(d, w);
+          return;
+        }
+        if (GO === 'soxl') { clickDock(d, 'SOXL'); }
+        if (++tries < 20) { setTimeout(tryDock, 500); } else { out.textContent = 'ERR: dock click did not switch'; }
+      }
+      setTimeout(tryDock, 700);
+    });
+    function start(d, w){
+      (function(){
         var seq = [];
         if (VIEW === '1x') { seq.push('1배 SOXX'); }
         if (VIEW === 'inv') { seq.push('1배 인버스 SOXX⁻¹'); }
@@ -162,9 +172,8 @@ iframe{width:390px;height:760px;border:0;display:block;background:#0b0c0e;margin
           }, 1200);
         }
         stepView();
-      });
-    });
-  });
+      })();
+    }
 })();
 </script>
 </body></html>
