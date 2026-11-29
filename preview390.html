@@ -16,8 +16,8 @@ iframe{width:390px;height:760px;border:0;display:block;background:#0b0c0e;margin
   var q = new URLSearchParams(location.search);
   var W = parseInt(q.get('w') || '390', 10);
   var GO = q.get('go') || 'soxl';
-  var SHOT = q.get('shot') || '';          // shot=<TF> 이면 그 타임프레임으로 스크롤
-  var VIEW = q.get('view') || '';          // 1x / inv
+  var SHOT = q.get('shot') || '';
+  var VIEW = q.get('view') || '';
   var f = document.getElementById('f');
   f.style.width = W + 'px';
   document.body.style.width = W + 'px';
@@ -28,36 +28,37 @@ iframe{width:390px;height:760px;border:0;display:block;background:#0b0c0e;margin
     if (!el || !el.getBoundingClientRect) { return null; }
     var d = el.ownerDocument, w = d.defaultView;
     var r = el.getBoundingClientRect(), cs = w.getComputedStyle(el);
-    var lh = parseFloat(cs.lineHeight); if (!lh || isNaN(lh)) { lh = parseFloat(cs.fontSize) * 1.4; }
+    var lh = parseFloat(cs.lineHeight);
+    if (!lh || isNaN(lh)) { lh = parseFloat(cs.fontSize) * 1.4; }
     var pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
     var bt = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
     var content = r.height - pt - pb - bt - bb;
     return {h: Math.round(r.height * 100) / 100, content: Math.round(content * 100) / 100,
             lh: Math.round(lh * 100) / 100, lines: Math.round((content / lh) * 100) / 100,
             fs: Math.round(parseFloat(cs.fontSize) * 10) / 10, top: Math.round(r.top),
-            scrollW: el.scrollWidth, clientW: el.clientWidth, wrap: cs.flexWrap, ws: cs.whiteSpace};
+            scrollW: el.scrollWidth, clientW: el.clientWidth,
+            wrap: cs.flexWrap, ws: cs.whiteSpace};
   }
+
   function rowsOf(el){
-    // 보이는 자식들의 위쪽 좌표를 모아 몇 줄인지 센다(2px 이내 = 같은 줄)
     var tops = [], kids = el.children;
     for (var i = 0; i < kids.length; i++) {
       var cs = el.ownerDocument.defaultView.getComputedStyle(kids[i]);
       if (cs.display === 'none') { continue; }
       var r = kids[i].getBoundingClientRect();
       if (r.height <= 0) { continue; }
-      var t = Math.round(r.top);
-      var hit = false;
+      var t = Math.round(r.top), hit = false;
       for (var j = 0; j < tops.length; j++) { if (Math.abs(tops[j] - t) <= 2) { hit = true; break; } }
       if (!hit) { tops.push(t); }
     }
     return tops.length;
   }
+
   function measure(tag){
     var d = f.contentDocument, w = f.contentWindow;
     RES.errs = w.__errs || [];
     RES.scrollW = d.documentElement.scrollWidth;
     RES.innerW = w.innerWidth;
-    // 🔒 타임프레임 줄 + 스크롤 잠금 버튼
     var nav = d.getElementById('navSticky');
     var jumps = nav ? nav.querySelector('.nav-jumps') : null;
     var lock = d.getElementById('scrollLockBtn');
@@ -78,19 +79,18 @@ iframe{width:390px;height:760px;border:0;display:block;background:#0b0c0e;margin
       var huds = sec.querySelectorAll('.barhud');
       for (var j = 0; j < heads.length; j++) {
         var t = heads[j].querySelector('.t');
-        var b = box(t);
-        RES.rows.push({tag: tag, k: keys[i] + (j ? '.adx' : '.head'), b: b, rows: 1,
-                       txt: t ? String(t.textContent || '').replace(/\s+/g, ' ').slice(0, 70) : ''});
+        RES.rows.push({tag: tag, k: keys[i] + (j ? '.adx' : '.head'), b: box(t), rows: 1,
+                       txt: t ? String(t.textContent || '').replace(/\s+/g, ' ').slice(0, 60) : ''});
       }
       for (var k = 0; k < huds.length; k++) {
-        var b2 = box(huds[k]);
-        RES.rows.push({tag: tag, k: keys[i] + '.hud', b: b2, rows: rowsOf(huds[k]),
-                       txt: String(huds[k].textContent || '').replace(/\s+/g, ' ').slice(0, 70)});
+        RES.rows.push({tag: tag, k: keys[i] + '.hud', b: box(huds[k]), rows: rowsOf(huds[k]),
+                       txt: String(huds[k].textContent || '').replace(/\s+/g, ' ').slice(0, 60)});
       }
     }
     out.textContent = JSON.stringify(RES);
     window.__state = RES;
   }
+
   function clickDock(d, word){
     var t = d.getElementById('tabs');
     if (!t) { return false; }
@@ -99,81 +99,93 @@ iframe{width:390px;height:760px;border:0;display:block;background:#0b0c0e;margin
     }
     return false;
   }
-  function clickView(d, word){
+
+  function clickExact(d, word){
     var bs = d.querySelectorAll('button');
     for (var i = 0; i < bs.length; i++) {
-      if (String(bs[i].textContent || '').trim() === word) { bs[i].click(); return true; }
+      if (String(bs[i].textContent || '').replace(/\s+/g, ' ').trim() === word) { bs[i].click(); return true; }
     }
     return false;
   }
-  function eachTf(d, tag, done){
-    var keys = ['1M', '1W', '1D', '4H', '1H'], i = 0;
-    function step(){
-      if (i >= keys.length) { done(); return; }
-      var k = keys[i++];
-      var jb = d.querySelector('.jbtn[data-tf="' + k + '"]');
-      if (jb) { jb.click(); }
-      setTimeout(function(){ measure(tag + ':' + k); step(); }, 700);
-    }
-    step();
-  }
-  function until(fn, cb, left){
+
+  function waitUntil(fn, cb, left){
     if (left === undefined) { left = 40; }
     var v = null;
     try { v = fn(); } catch (e) { v = null; }
     if (v) { cb(v); return; }
     if (left <= 0) { cb(null); return; }
-    setTimeout(function(){ until(fn, cb, left - 1); }, 200);
+    setTimeout(function(){ waitUntil(fn, cb, left - 1); }, 200);
   }
+
+  var TF_KEYS = ['1M', '1W', '1D', '4H', '1H'];
+
+  function eachTf(d, tag, done){
+    var i = 0;
+    function step(){
+      if (i >= TF_KEYS.length) { done(); return; }
+      var k = TF_KEYS[i++];
+      var jb = d.querySelector('.jbtn[data-tf="' + k + '"]');
+      if (jb) { jb.click(); }
+      setTimeout(function(){ measure(tag + ':' + k); step(); }, 650);
+    }
+    step();
+  }
+
+  function runAll(d, w){
+    var seq = [];
+    if (VIEW === '1x') { seq.push('1배 SOXX'); }
+    if (VIEW === 'inv') { seq.push('1배 인버스 SOXX⁻¹'); }
+    seq.push('');
+    var si = 0;
+    function stepView(){
+      var v = seq[si++];
+      if (v) { clickExact(d, v); }
+      setTimeout(function(){
+        eachTf(d, (v || '3x'), function(){
+          if (si < seq.length) { stepView(); }
+        });
+      }, 1000);
+    }
+    stepView();
+  }
+
+  function shotMode(d, w){
+    var jb = d.querySelector('.jbtn[data-tf="' + SHOT + '"]');
+    if (jb) { jb.click(); }
+    setTimeout(function(){
+      var sec = d.getElementById('tf-' + SHOT);
+      if (sec) {
+        var y = sec.getBoundingClientRect().top + (w.scrollY || 0) - 52;
+        w.scrollTo(0, Math.max(0, y));
+      }
+      setTimeout(function(){ measure('shot'); }, 700);
+    }, 900);
+  }
+
   fetch('./index.html', {cache: 'no-store'}).then(function(r){ return r.text(); }).then(function(html){
     var doc = f.contentDocument;
-    doc.open(); doc.write(html.replace('<head>', '<head>' + HDR)); doc.close();
-    until(function(){ var d = f.contentDocument; return d && d.getElementById('tabs') && d.getElementById('tabs').children.length ? d : null; }, function(d){
-      if (!d) { out.textContent = 'ERR: no tabs'; return; }
+    doc.open();
+    doc.write(html.replace('<head>', '<head>' + HDR));
+    doc.close();
+    waitUntil(function(){
+      var d = f.contentDocument;
+      return d && d.getElementById('tabs') && d.getElementById('tabs').children.length ? d : null;
+    }, function(d){
+      if (!d) { out.textContent = 'ERR no tabs'; return; }
       var w = f.contentWindow;
       var tries = 0;
       function tryDock(){
         if (d.querySelector('.jbtn[data-tf]')) {
-          start(d, w);
+          if (SHOT) { shotMode(d, w); } else { runAll(d, w); }
           return;
         }
-        if (GO === 'soxl') { clickDock(d, 'SOXL'); }
-        if (++tries < 20) { setTimeout(tryDock, 500); } else { out.textContent = 'ERR: dock click did not switch'; }
+        clickDock(d, GO === 'soxl' ? 'SOXL' : 'BTC');
+        tries += 1;
+        if (tries < 20) { setTimeout(tryDock, 500); } else { out.textContent = 'ERR dock'; }
       }
       setTimeout(tryDock, 700);
     });
-    function start(d, w){
-      (function(){
-        var seq = [];
-        if (VIEW === '1x') { seq.push('1배 SOXX'); }
-        if (VIEW === 'inv') { seq.push('1배 인버스 SOXX⁻¹'); }
-        seq.push('');
-        var si = 0;
-        function stepView(){
-          var v = seq[si++];
-          if (v) { clickView(d, v); }
-          setTimeout(function(){
-            if (SHOT) {
-              var _jb = d.querySelector('.jbtn[data-tf="' + SHOT + '"]');
-              if (_jb) { _jb.click(); }
-              setTimeout(function(){
-                var sec = d.getElementById('tf-' + SHOT);
-                if (sec) {
-                  var y = sec.getBoundingClientRect().top + (w.scrollY || 0) - 52;
-                  w.scrollTo(0, Math.max(0, y));
-                }
-                setTimeout(function(){ measure(v || '3x'); }, 600);
-              }, 800);
-              return;
-            }
-            eachTf(d, (v || '3x'), function(){
-              if (si < seq.length) { stepView(); }
-            });
-          }, 1200);
-        }
-        stepView();
-      })();
-    }
+  });
 })();
 </script>
 </body></html>
