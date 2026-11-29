@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>v21.3 390x844 capture</title>
+<style>html,body{margin:0;background:#111}iframe{width:390px;height:844px;border:0;display:block;margin:0 auto}</style>
+</head><body>
+<iframe id="fr" src="index.html"></iframe>
+<script>
+var q = new URLSearchParams(location.search);
+var theme = q.get('theme') || 'dark';
+var tab = q.get('tab') || 'SOXL';
+var tf = q.get('tf') || '1D';
+var pos = q.get('pos') || 'chart';
+var fr = document.getElementById('fr');
+function clickText(root, txt) {
+  var bs = root.querySelectorAll('button');
+  for (var i = 0; i < bs.length; i++) {
+    if ((bs[i].textContent || '').trim() === txt) { bs[i].click(); return true; }
+  }
+  return false;
+}
+fr.addEventListener('load', function () {
+  var w = fr.contentWindow, d = fr.contentDocument;
+  // 테마는 저장값으로 먼저 맞춘다(다크 저장값 = 'dark')
+  try { w.localStorage.setItem('scr_dash_theme', theme); } catch (e) {}
+  setTimeout(function () {
+    // 1) 종목 탭
+    var dock = d.querySelector('nav');
+    if (dock) { clickText(dock, tab); }
+    // 2) 타임프레임
+    setTimeout(function () {
+      var nb = d.querySelectorAll('[data-tf]');
+      for (var i = 0; i < nb.length; i++) {
+        if (nb[i].getAttribute('data-tf') === tf) { nb[i].click(); break; }
+      }
+      // 3) 스크롤 위치
+      setTimeout(function () {
+        var sec = d.getElementById('tf-' + tf);
+        if (sec) {
+          var y = sec.getBoundingClientRect().top + w.scrollY - 6;
+          if (pos === 'bottom') { y = y + sec.getBoundingClientRect().height - 844 + 60; }
+          w.scrollTo(0, Math.max(0, y));
+        }
+        document.title = 'ready ' + tab + ' ' + tf + ' ' + theme + ' ' + pos;
+      }, 900);
+    }, 900);
+  }, 1200);
+});
+</script>
+</body></html>
