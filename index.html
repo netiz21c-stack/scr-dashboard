@@ -7857,7 +7857,7 @@ window.__DASH__ = (function () {
         var lv0 = spec.levels[sl0];
         try {
           line.createPriceLine({ price: lv0.p, color: (lv0.mid ? TH.scrRefMid : TH.scrRef), lineWidth: 1,
-                                 lineStyle: (lv0.mid ? 1 : 2), axisLabelVisible: true, title: '' });
+                                 lineStyle: (lv0.mid ? 1 : 2), axisLabelVisible: !lv0.mid, title: '' });
         } catch (e2) { }
       }
       try {
