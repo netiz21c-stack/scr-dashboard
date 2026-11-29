@@ -2,8 +2,11 @@
 <html lang="ko"><head><meta charset="utf-8">
 <title>SCR v20.2 · 390×844 미리보기</title>
 <style>
-  html,body{margin:0;padding:0;background:#0b0b10;}
-  #f{display:block;width:390px;height:844px;border:0;background:#000;}
+  html,body{margin:0;padding:0;background:#0b0b10;overflow:hidden;}
+  /* 레이아웃은 **390×844 CSS px** 그대로 두고, 브라우저 80% 줌 때문에 작게 보이는 것만 1.25배로 되돌린다
+     (캡처 픽셀이 390×844 에 가깝게 나온다 · 안쪽 미디어쿼리는 390px 기준 그대로). */
+  #f{display:block;width:390px;height:844px;border:0;background:#000;
+     transform:scale(1.25);transform-origin:0 0;}
 </style></head>
 <body>
 <iframe id="f" src="./index.html?pv=390" width="390" height="844"></iframe>
