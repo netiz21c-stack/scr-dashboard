@@ -5407,8 +5407,10 @@ window.__DASH__ = (function () {
     if (!MANUAL.tabs[tab]) { MANUAL.tabs[tab] = { keys: {}, list: [] }; MANUAL.order.push(tab); }
     var bucket = MANUAL.tabs[tab];
     var key = String(label || '').replace(/\s+/g, ' ').trim();
-    if (!key || bucket.keys[key]) { return; }
-    bucket.keys[key] = 1;
+    // 🆕 v21.2 — 같은 문단이 이모지 유무만 다르게 두 번 잡히는 것(📐 기준 / 기준)을 한 줄로 합친다.
+    var dk = key.replace(/^[^\w가-힣(]+/, '').trim();
+    if (!key || bucket.keys[dk]) { return; }
+    bucket.keys[dk] = 1;
     bucket.list.push({ label: key, node: node });
   }
   function manualSecTitle(n) {
