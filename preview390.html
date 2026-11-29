@@ -91,6 +91,39 @@
   }
 
   function step2(d, w){
+    if (GO === 'all') {
+      // 모든 독 탭을 차례로 열어 JS 오류·렌더 여부를 확인한다(테마 전환 포함)
+      var t = d.getElementById('tabs');
+      var items = [];
+      for (var i = 0; i < (t && t.children ? t.children.length : 0); i++) { items.push(t.children[i]); }
+      var k = 0;
+      RES.tabs = [];
+      function nextTab(){
+        if (k >= items.length) {
+          // 테마 왕복
+          var tb = d.getElementById('themeBtn');
+          if (tb) { tb.click(); }
+          setTimeout(function(){
+            if (tb) { tb.click(); }
+            setTimeout(function(){
+              RES.errs = (w.__errs || []).slice(0);
+              RES.scrollW = d.documentElement.scrollWidth;
+              out.textContent = JSON.stringify(RES);
+              window.__state = RES;
+            }, 900);
+          }, 900);
+          return;
+        }
+        var b = items[k++];
+        try { b.click(); } catch (e) { RES.errs.push('click:' + e); }
+        setTimeout(function(){
+          RES.tabs.push({ label: txt(b).slice(0, 14), errs: (w.__errs || []).length });
+          nextTab();
+        }, 900);
+      }
+      nextTab();
+      return;
+    }
     // ① 탭 이동
     if (GO === 'cycle') {
       clickDock(d, ['사이클']);
