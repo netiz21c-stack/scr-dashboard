@@ -7832,7 +7832,7 @@ window.__DASH__ = (function () {
                                     rightMinWidth: 88, scaleMargins: { top: 0.14, bottom: 0.14 } });
       if (pane.wrap && pane.wrap.style) { pane.wrap.style.borderTop = '1px solid ' + TH.paneLine; }
       var fmt = { type: 'price', precision: 1, minMove: 0.1 };
-      var line = pane.chart.addLineSeries({ color: TH.scrLine, lineWidth: 1.8, priceLineVisible: false,
+      var line = pane.chart.addLineSeries({ color: TH.scrLine, lineWidth: 1.5, priceLineVisible: false,
         lastValueVisible: false, crosshairMarkerVisible: true, priceFormat: fmt, title: '',
         autoscaleInfoProvider: function () { return { priceRange: { minValue: spec.lo, maxValue: spec.hi } }; } });
       var data = [], mks = [], prevV = null;
