@@ -10,36 +10,84 @@ var tab = q.get('tab') || 'SOXL';
 var tf = q.get('tf') || '1D';
 var pos = q.get('pos') || 'chart';
 var fr = document.getElementById('fr');
+
 function clickText(root, txt) {
   var bs = root.querySelectorAll('button');
   for (var i = 0; i < bs.length; i++) {
-    if ((bs[i].textContent || '').trim() === txt) { bs[i].click(); return true; }
+    if ((bs[i].textContent || '').trim().indexOf(txt) === 0) { bs[i].click(); return true; }
   }
   return false;
 }
+
+// 실제 LWC 캔버스에서 **가격축 경계선(오른쪽 세로선)의 x** 를 찾아 Y축 폭을 잰다.
+function axisWidthOf(canvas) {
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width, h = canvas.height;
+  var img;
+  try { img = ctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+  var bi = ((5 * w) + 5) * 4;
+  var bg = [img[bi], img[bi + 1], img[bi + 2]];
+  var best = -1;
+  for (var x = w - 2; x > w * 0.55; x--) {
+    var run = 0;
+    for (var y = 2; y < h - 2; y++) {
+      var p = ((y * w) + x) * 4;
+      var d = Math.abs(img[p] - bg[0]) + Math.abs(img[p + 1] - bg[1]) + Math.abs(img[p + 2] - bg[2]);
+      if (d > 12) { run++; }
+    }
+    if (run > (h - 6) * 0.9) { best = x; break; }
+  }
+  if (best < 0) { return null; }
+  return { x: best, w: w - best, canvasW: w };
+}
+
+window.__AXM = function () {
+  var d = fr.contentDocument;
+  var out = [];
+  var secs = d.querySelectorAll('#panels > .panel[id^="tf-"]');
+  for (var i = 0; i < secs.length; i++) {
+    var sec = secs[i];
+    if (sec.style.display === 'none') { continue; }
+    var arr = [];
+    var wraps = sec.querySelectorAll('.chartwrap');
+    for (var j = 0; j < wraps.length; j++) {
+      var cv = wraps[j].querySelector('canvas');
+      if (!cv) { continue; }
+      arr.push(axisWidthOf(cv));
+    }
+    out.push({ id: sec.id, n: arr.length, axes: arr });
+  }
+  return out;
+};
+
 fr.addEventListener('load', function () {
   var w = fr.contentWindow, d = fr.contentDocument;
-  // 테마는 저장값으로 먼저 맞춘다(다크 저장값 = 'dark')
-  try { w.localStorage.setItem('scr_dash_theme', theme); } catch (e) {}
   setTimeout(function () {
-    // 1) 종목 탭
     var dock = d.querySelector('nav');
     if (dock) { clickText(dock, tab); }
-    // 2) 타임프레임
     setTimeout(function () {
       var nb = d.querySelectorAll('[data-tf]');
       for (var i = 0; i < nb.length; i++) {
         if (nb[i].getAttribute('data-tf') === tf) { nb[i].click(); break; }
       }
-      // 3) 스크롤 위치
       setTimeout(function () {
-        var sec = d.getElementById('tf-' + tf);
-        if (sec) {
-          var y = sec.getBoundingClientRect().top + w.scrollY - 6;
-          if (pos === 'bottom') { y = y + sec.getBoundingClientRect().height - 844 + 60; }
-          w.scrollTo(0, Math.max(0, y));
+        var cur = d.documentElement.getAttribute('data-theme');
+        if (theme === 'beige' && cur !== 'beige') {
+          var tb = d.getElementById('themeBtn');
+          if (tb) { tb.click(); }
+        } else if (theme !== 'beige' && cur === 'beige') {
+          var tb2 = d.getElementById('themeBtn');
+          if (tb2) { tb2.click(); }
         }
-        document.title = 'ready ' + tab + ' ' + tf + ' ' + theme + ' ' + pos;
+        setTimeout(function () {
+          var sec = d.getElementById('tf-' + tf);
+          if (sec) {
+            var y = sec.getBoundingClientRect().top + w.scrollY - 64;
+            if (pos === 'bottom') { y = w.scrollY + sec.getBoundingClientRect().bottom - 700; }
+            w.scrollTo(0, Math.max(0, y));
+          }
+          document.title = 'ready ' + tab + ' ' + tf + ' ' + theme + ' ' + pos;
+        }, 1200);
       }, 900);
     }, 900);
   }, 1200);
